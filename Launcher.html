@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aris Style Launcher</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Fira Code', monospace;
+            color: #00ff00;
+            background-color: #0d0208;
+        }
+        #terminal {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+        }
+        #output {
+            flex-grow: 1;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        #input-line {
+            display: flex;
+        }
+        #prompt {
+            white-space: nowrap;
+        }
+        #input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #00ff00;
+            flex-grow: 1;
+            padding-left: 10px;
+            caret-color: #00ff00;
+        }
+        .command-output {
+            margin-bottom: 5px;
+        }
+        .system-message {
+            color: #00ffff;
+        }
+        .error-message {
+            color: #ff0000;
+        }
+        .success-message {
+            color: #00ff00;
+        }
+        .help-command {
+            color: #f0f0f0;
+            font-weight: bold;
+        }
+        .help-description {
+            color: #00ffff;
+        }
+
+        /* Scrollbar styling for a more 'hacker' feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ff00;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00cc00;
+        }
+    </style>
+</head>
+<body class="bg-black text-green-400">
+
+    <div id="terminal">
+        <div id="output"></div>
+        <div id="input-line" class="flex items-center">
+            <span id="prompt" class="text-green-400">user@aris > </span>
+            <input type="text" id="input" class="bg-transparent border-none outline-none text-green-400 w-full pl-2" autofocus>
+        </div>
+    </div>
+
+    <script>
+        const output = document.getElementById('output');
+        const input = document.getElementById('input');
+        const commandHistory = [];
+        let historyIndex = -1;
+
+        const commands = {
+            'help': 'Displays a list of available commands.',
+            'clear': 'Clears the terminal screen.',
+            'date': 'Shows the current date and time.',
+            'apps': 'Lists available applications.',
+            'launch <app>': 'Launches a specified application.',
+            'theme <color>': 'Changes the terminal theme color (e.g., green, blue, red, white).',
+            'about': 'Displays information about this launcher.',
+            'weather <city>': 'Fetches the current weather for a specified city (mock).'
+        };
+
+        const apps = {
+            'browser': 'https://www.google.com',
+            'notes': '#',
+            'calculator': '#',
+            'gallery': '#'
+        };
+
+        function printToTerminal(message, type = 'system-message') {
+            const p = document.createElement('p');
+            p.innerHTML = message;
+            p.className = `${type} command-output`;
+            output.appendChild(p);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function executeCommand(command) {
+            const parts = command.toLowerCase().trim().split(' ');
+            const cmd = parts[0];
+            const args = parts.slice(1);
+
+            commandHistory.unshift(command);
+            historyIndex = -1;
+            printToTerminal(`user@aris > ${command}`, 'text-green-400');
+
+            switch (cmd) {
+                case 'help':
+                    let helpText = '<br><span class="system-message">Available Commands:</span><br><br>';
+                    for (const [key, value] of Object.entries(commands)) {
+                        helpText += `<span class="help-command">${key}</span> - <span class="help-description">${value}</span><br>`;
+                    }
+                    printToTerminal(helpText);
+                    break;
+                case 'clear':
+                    output.innerHTML = '';
+                    break;
+                case 'date':
+                    printToTerminal(new Date().toLocaleString());
+                    break;
+                case 'apps':
+                     let appsText = '<br><span class="system-message">Available Applications:</span><br><br>';
+                    for (const app in apps) {
+                        appsText += `- ${app}<br>`;
+                    }
+                    printToTerminal(appsText);
+                    break;
+                case 'launch':
+                    if (args.length > 0) {
+                        const appName = args[0];
+                        if (apps[appName]) {
+                            printToTerminal(`Launching ${appName}...`);
+                            window.open(apps[appName], '_blank');
+                        } else {
+                            printToTerminal(`Error: Application '${appName}' not found.`, 'error-message');
+                        }
+                    } else {
+                        printToTerminal('Usage: launch <app>', 'error-message');
+                    }
+                    break;
+                case 'theme':
+                    if (args.length > 0) {
+                        const color = args[0];
+                        let hexColor = '#00ff00';
+                        switch(color){
+                            case 'blue': hexColor = '#00ffff'; break;
+                            case 'red': hexColor = '#ff0000'; break;
+                            case 'white': hexColor = '#ffffff'; break;
+                        }
+                        document.body.style.color = hexColor;
+                        document.getElementById('input').style.color = hexColor;
+                         document.getElementById('prompt').style.color = hexColor;
+                    } else {
+                        printToTerminal('Usage: theme <color>', 'error-message');
+                    }
+                    break;
+                case 'about':
+                    printToTerminal('Aris Style Launcher v1.0.0<br>A web-based terminal launcher inspired by Aris Themes.');
+                    break;
+                 case 'weather':
+                    if (args.length > 0) {
+                        const city = args.join(' ');
+                        fetchWeather(city);
+                    } else {
+                        printToTerminal('Usage: weather <city>', 'error-message');
+                    }
+                    break;
+                default:
+                    if(command.trim() !== '') {
+                        printToTerminal(`Command not found: ${command}. Type 'help' for a list of commands.`, 'error-message');
+                    }
+            }
+        }
+
+        async function fetchWeather(city) {
+            printToTerminal(`Fetching weather for ${city}...`);
+            // This is a mock API call. In a real application, you would use a real weather API.
+            setTimeout(() => {
+                const temp = (Math.random() * 20 + 15).toFixed(1);
+                const conditions = ['Sunny', 'Cloudy', 'Rainy', 'Windy'];
+                const condition = conditions[Math.floor(Math.random() * conditions.length)];
+                printToTerminal(`Current weather in ${city}: ${condition}, ${temp}°C`, 'success-message');
+            }, 1500);
+        }
+
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                executeCommand(input.value);
+                input.value = '';
+            } else if (e.key === 'ArrowUp') {
+                if (historyIndex < commandHistory.length - 1) {
+                    historyIndex++;
+                    input.value = commandHistory[historyIndex];
+                }
+            } else if (e.key === 'ArrowDown') {
+                 if (historyIndex > 0) {
+                    historyIndex--;
+                    input.value = commandHistory[historyIndex];
+                } else {
+                    historyIndex = -1;
+                    input.value = '';
+                }
+            }
+        });
+
+        // Initial welcome message
+        printToTerminal('Welcome to Aris Style Launcher. Type \'help\' to see a list of available commands.');
+
+    </script>
+
+</body>
+</html>
